@@ -6,6 +6,9 @@ import { createObserveModule } from '@nestjs/observe';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { envSchema, type Env } from './config.js';
 import { NotesModule } from './notes/notes.module.js';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { UsersModule } from './users/users.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,6 +29,20 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 				connection: config.get('DATABASE_URL', { infer: true }),
 			}),
 		}),
+		AuthenticationModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: (config: ConfigService<Env, true>) => ({
+				accessToken: {
+					key: config.get('JWT_SECRET', { infer: true }),
+					issuer: 'notes-api',
+					audience: 'notes-api',
+					ttl: '15m',
+				},
+				refreshToken: { ttl: '30d', absoluteTtl: '90d' },
+			}),
+		}),
+		UsersModule,
+		AuthModule,
 		NotesModule,
 	],
 	providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
